@@ -103,7 +103,9 @@ async function join(req, env, slug) {
   return json({ ok: true, ...(await status(env, list, row, origin)) }, 201, h);
 }
 
-async function route(req, env, url) {
+async function route(req, env, url, ctx) {
+  // Free plan allows only 5 cron triggers per account, so housekeeping runs on about 1 in 100 requests.
+  if (Math.random() < 0.01) ctx.waitUntil(product.cleanup(env).catch((e) => log({ level: 'warn', msg: 'cleanup failed', e: e.message })));
   const p = url.pathname, M = req.method;
   let m;
   if ((m = p.match(/^\/w\/([a-z0-9-]{3,40})(?:\/s\/([a-z0-9]{6,16}))?\/?$/)) && M === 'GET') {
@@ -216,11 +218,11 @@ async function notFound(env, req) {
   return html(await r.text(), 404);
 }
 
-export default makeHandler({
+const product = {
   name: 'Kataar',
   PLANS,
   route,
-  async scheduled(event, env) {
+  async cleanup(env) {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(now() - 86400),
       env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()),
@@ -242,4 +244,5 @@ export default makeHandler({
       env.DB.prepare('DELETE FROM waitlists WHERE user_id = ?').bind(uid),
     ]);
   },
-});
+};
+export default makeHandler(product);

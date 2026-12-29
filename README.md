@@ -6,7 +6,7 @@ Each waitlist gets a page at `/w/<address>` (embeddable in an iframe). People jo
 - **Workers** – waitlist and status pages, public join API (CORS, so it works from the owner's own site), dashboard API
 - **Workers Static Assets** – landing page, dashboard, waitlist script
 - **D1** – database `kataar` (schema in `migrations/`)
-- **Cron Trigger** – daily cleanup of sessions and rate-limit rows
+- **Housekeeping** – about 1 in 100 requests cleans up sessions and rate-limit rows
 - Abuse guards: honeypot field, per-network join limit, no referral credit for sign-ups from the referrer's own network (hashed, never stored raw)
 
 ## Join from your own form
