@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kataar",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/w/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "kataar", "database_id": "768c8c5f-dd79-492d-bd8d-5109b3f6c24b", "migrations_dir": "migrations" }],
+  "triggers": { "crons": ["41 3 * * *"] },
+  "observability": { "enabled": true }
+}

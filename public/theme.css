@@ -1,0 +1,12 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
+:root{
+  --font-body:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-display:Manrope,Inter,ui-sans-serif,system-ui,sans-serif;
+  --brand:#be123c;--brand-hover:#9f1239;--brand-ink:#be123c;--on-brand:#fff;--brand-shadow:rgba(190,18,60,.4);--ring:rgba(244,63,94,.28);
+  --bg:#fbf6f7;--surface:#fff;--surface-2:#f8edf0;--ink:#1f0d13;--muted:#6e5960;--line:#efe0e4;--line-strong:#e0ccd2;
+  --ok:#047857;--ok-bg:#d1fae5;--danger:#b91c1c;--danger-bg:#fee2e2;--warn:#a16207;--warn-bg:#fef3c7;
+  --shadow:0 1px 2px rgba(31,13,19,.04),0 6px 20px -12px rgba(31,13,19,.14);
+  --side-bg:#1f0d13;--side-ink:#fff0f3;--side-muted:#c9a5ae;--side-hover:#2f141c;--side-active:#421c27;--side-line:#3b1923;
+  --hero-bg:linear-gradient(160deg,#1f0d13 0%,#9f1239 70%,#fb7185 140%);
+  --code-bg:#1f0d13;--code-ink:#ffe0e7;
+}
