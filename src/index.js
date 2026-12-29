@@ -1,7 +1,7 @@
 import { makeHandler, json, err, html, esc, now, readJson, v, currentUser, rateLimit, rid, HttpError, clientIp, slugify, sha256hex, log , emailEnabled, sendEmail } from './core.js';
 
 const PLANS = {
-  free: { name: 'Free', price: 0, limits: { lists: 1, signups: 500, csv: false, branding: true }, features: ['1 waitlist', '500 sign-ups', 'Referral links and live place in line', 'Hosted page and embed', 'Welcome email with place in line'] },
+  free: { name: 'Free', price: 0, limits: { lists: 1, signups: 500, csv: false, branding: true }, features: ['1 waitlist', '500 sign-ups', 'Referral links and live place in line', 'Hosted page and embed', 'Welcome email with place in line', 'Invite email when you let people in'] },
   pro: { name: 'Pro', price: 249, popular: true, limits: { lists: 5, signups: 10000, csv: true, branding: false }, features: ['5 waitlists', '10,000 sign-ups', 'CSV export', 'Remove Kataar branding', 'Set how far a referral moves people up'] },
   business: { name: 'Business', price: 699, limits: { lists: 25, signups: 100000, csv: true, branding: false }, features: ['25 waitlists', '100,000 sign-ups', 'Everything in Pro'] },
 };
@@ -69,6 +69,11 @@ async function ranked(env, list, limit = 100000) {
   const rows = (await env.DB.prepare(`SELECT s.*, ${SCORE} score FROM signups s JOIN waitlists w ON w.id = s.list_id WHERE s.list_id = ? ORDER BY s.invited ASC, score ASC, s.seq ASC LIMIT ?`).bind(list.id, limit).all()).results;
   let n = 0;
   return rows.map((r) => ({ ...r, place: r.invited ? null : ++n }));
+}
+
+function inviteEmail(env, list, s, note) {
+  return sendEmail(env, { fromName: list.name.replace(/[<>"\r\n]/g, '').slice(0, 60) || 'Kataar', to: s.email, subject: `You're in: ${list.name}`.slice(0, 150),
+    text: `Hi${s.name ? ' ' + s.name : ''},\n\nGood news: your wait is over. You're in for ${list.name}.${note ? `\n\n${note}` : ''}\n\nThanks for waiting.` });
 }
 
 async function join(req, env, slug, ctx) {
@@ -200,9 +205,13 @@ async function route(req, env, url, ctx) {
   if ((m = p.match(/^\/api\/lists\/(\d+)\/invite-top$/)) && M === 'POST') {
     const u = await auth(env, req);
     const l = await ownList(env, u, Number(m[1]));
-    const n = v.int((await readJson(req)).count, 'Number to let in', 1, 1000);
-    const ids = (await ranked(env, l)).filter((r) => !r.invited).slice(0, n).map((r) => r.id);
+    const body = await readJson(req);
+    const n = v.int(body.count, 'Number to let in', 1, 1000);
+    const note = v.optStr(body.message, 1500) || '';
+    const picked = (await ranked(env, l)).filter((r) => !r.invited).slice(0, n);
+    const ids = picked.map((r) => r.id);
     if (ids.length) await env.DB.batch(ids.map((id) => env.DB.prepare('UPDATE signups SET invited = 1 WHERE id = ?').bind(id)));
+    if (emailEnabled(env) && picked.length) ctx.waitUntil((async () => { for (const r of picked) await inviteEmail(env, l, r, note); })());
     return json({ ok: true, invited: ids.length });
   }
   if ((m = p.match(/^\/api\/signups\/(\d+)$/))) {
@@ -212,6 +221,7 @@ async function route(req, env, url, ctx) {
     if (M === 'PATCH') {
       const b = await readJson(req);
       await env.DB.prepare('UPDATE signups SET invited = ? WHERE id = ?').bind(b.invited ? 1 : 0, s.id).run();
+      if (b.invited && !s.invited && emailEnabled(env)) { const l = await env.DB.prepare('SELECT * FROM waitlists WHERE id = ?').bind(s.list_id).first(); ctx.waitUntil(inviteEmail(env, l, s, v.optStr(b.message, 1500) || '')); }
       return json({ ok: true });
     }
     if (M === 'DELETE') { await env.DB.prepare('DELETE FROM signups WHERE id = ?').bind(s.id).run(); return json({ ok: true }); }
