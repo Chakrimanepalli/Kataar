@@ -1,4 +1,4 @@
-import { makeHandler, json, err, html, esc, now, readJson, v, currentUser, rateLimit, rid, HttpError, clientIp, slugify, sha256hex, log } from './core.js';
+import { makeHandler, json, err, html, esc, now, readJson, v, currentUser, rateLimit, rid, HttpError, clientIp, slugify, sha256hex, log , emailEnabled, sendEmail } from './core.js';
 
 const PLANS = {
   free: { name: 'Free', price: 0, limits: { lists: 1, signups: 500, csv: false, branding: true }, features: ['1 waitlist', '500 sign-ups', 'Referral links and live place in line', 'Hosted page and embed'] },
@@ -71,7 +71,7 @@ async function ranked(env, list, limit = 100000) {
   return rows.map((r) => ({ ...r, place: r.invited ? null : ++n }));
 }
 
-async function join(req, env, slug) {
+async function join(req, env, slug, ctx) {
   const h = cors(req);
   const list = await env.DB.prepare('SELECT * FROM waitlists WHERE slug = ?').bind(slug).first();
   if (!list) return json({ ok: false, error: 'Waitlist not found' }, 404, h);
@@ -100,7 +100,13 @@ async function join(req, env, slug) {
       VALUES (?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM signups WHERE list_id = ?), ?, ?, ?, ?, ?, ?) RETURNING *`)
     .bind(list.id, list.id, email, name, code(), ref?.id || null, ipHash, now()).first();
   if (ref) await env.DB.prepare('UPDATE signups SET referrals = referrals + 1 WHERE id = ?').bind(ref.id).run();
-  return json({ ok: true, ...(await status(env, list, row, origin)) }, 201, h);
+  const st = await status(env, list, row, origin);
+  if (emailEnabled(env) && ctx) ctx.waitUntil(sendEmail(env, {
+    fromName: list.name.replace(/[<>"\r\n]/g, '').slice(0, 60) || 'Kataar', to: email,
+    subject: `You're #${st.position} on the ${list.name} waitlist`.slice(0, 150),
+    text: `Hi${name ? ' ' + name : ''},\n\nYou're on the ${list.name} waitlist. Your place: #${st.position} of ${st.total}.\n\nMove up the line: share your personal link. Every friend who joins with it moves you closer to the front.\n${st.share_link}\n\nCheck your place any time:\n${st.status_link}\n\nYou got this email because you joined the ${list.name} waitlist.`,
+  }));
+  return json({ ok: true, ...st }, 201, h);
 }
 
 async function route(req, env, url, ctx) {
@@ -125,7 +131,7 @@ async function route(req, env, url, ctx) {
   // ---- Public API: works from the hosted page or the owner's own website ----
   if ((m = p.match(/^\/api\/public\/w\/([a-z0-9-]{3,40})\/join$/))) {
     if (M === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors(req), 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
-    if (M === 'POST') return join(req, env, m[1]);
+    if (M === 'POST') return join(req, env, m[1], ctx);
   }
   if ((m = p.match(/^\/api\/public\/w\/([a-z0-9-]{3,40})\/s\/([a-z0-9]{6,16})$/)) && M === 'GET') {
     const list = await env.DB.prepare('SELECT * FROM waitlists WHERE slug = ?').bind(m[1]).first();

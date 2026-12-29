@@ -35,3 +35,6 @@ npm install && npx wrangler d1 migrations apply kataar --local && npx wrangler d
 node test/smoke.mjs http://localhost:8787
 ```
 46 checks locally (45 live, where referral credit can't be faked): auth, access control, cross-site blocking, list CRUD, embedding, joining with CORS, duplicates, honeypot, referral ranking, self-referral guard, letting people in, closing, plan limits, account deletion.
+
+## Email
+Set the `RESEND_API_KEY` secret to switch on emails (sent from alerts@c2cv.com, replies to support.c2cv@gmail.com; `ALERT_FROM` optional).
