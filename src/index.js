@@ -1,7 +1,7 @@
 import { makeHandler, json, err, html, esc, now, readJson, v, currentUser, rateLimit, rid, HttpError, clientIp, slugify, sha256hex, log , emailEnabled, sendEmail } from './core.js';
 
 const PLANS = {
-  free: { name: 'Free', price: 0, limits: { lists: 1, signups: 500, csv: false, branding: true }, features: ['1 waitlist', '500 sign-ups', 'Referral links and live place in line', 'Hosted page and embed'] },
+  free: { name: 'Free', price: 0, limits: { lists: 1, signups: 500, csv: false, branding: true }, features: ['1 waitlist', '500 sign-ups', 'Referral links and live place in line', 'Hosted page and embed', 'Welcome email with place in line'] },
   pro: { name: 'Pro', price: 249, popular: true, limits: { lists: 5, signups: 10000, csv: true, branding: false }, features: ['5 waitlists', '10,000 sign-ups', 'CSV export', 'Remove Kataar branding', 'Set how far a referral moves people up'] },
   business: { name: 'Business', price: 699, limits: { lists: 25, signups: 100000, csv: true, branding: false }, features: ['25 waitlists', '100,000 sign-ups', 'Everything in Pro'] },
 };
